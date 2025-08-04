@@ -1,0 +1,57 @@
+CREATE OR REPLACE TABLE `rakamin-kf-analytics-468009.kimia_farma.tabel_analisa_kf` AS
+SELECT
+  -- Informasi transaksi --
+  t.transaction_id,
+  t.date,
+
+  -- Informasi cabang --
+  cb.branch_id,
+  cb.branch_name,
+  cb.kota,
+  cb.provinsi,
+  cb.rating AS rating_cabang,
+
+  -- Informasi pelanggan --
+  t.customer_name,
+
+  -- Informasi produk --
+  t.product_id,
+  p.product_name,
+
+  -- Harga dan diskon --
+  t.price AS actual_price,
+  t.discount_percentage,
+
+  -- Menghitung persentase_gross_laba --
+  CASE
+    WHEN t.price <= 50000 THEN 0.10
+    WHEN t.price > 50000 AND t.price <= 100000 THEN 0.15
+    WHEN t.price > 100000 AND t.price <= 300000 THEN 0.20
+    WHEN t.price > 300000 AND t.price <= 500000 THEN 0.25
+    ELSE 0.30
+  END AS persentase_gross_laba,
+
+  -- Menghitung nett_sales --
+  t.price * (1 - t.discount_percentage / 100.0) AS nett_sales,
+
+  -- Menghitung nett_profit --
+  (t.price * (1 - t.discount_percentage / 100.0)) *
+  CASE
+    WHEN t.price <= 50000 THEN 0.10
+    WHEN t.price > 50000 AND t.price <= 100000 THEN 0.15
+    WHEN t.price > 100000 AND t.price <= 300000 THEN 0.20
+    WHEN t.price > 300000 AND t.price <= 500000 THEN 0.25
+    ELSE 0.30
+  END AS nett_profit,
+
+  -- Rating transaksi --
+  t.rating AS rating_transaksi
+
+FROM
+  `rakamin-kf-analytics-468009.kimia_farma.kf_final_transaction` t
+JOIN
+  `rakamin-kf-analytics-468009.kimia_farma.kf_product` p
+  ON t.product_id = p.product_id
+JOIN
+  `rakamin-kf-analytics-468009.kimia_farma.kf_kantor_cabang` cb
+  ON t.branch_id = cb.branch_id;
